@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BCMS - Employee Evaluation</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="login-view" class="view active">
+    <div class="login-wrapper">
+      <div class="login-box">
+        <div class="login-logo">
+          <h2>BCMS</h2>
+          <p>Blue Collar Manpower Services, Inc.</p>
+        </div>
+        <h3>Employee Evaluation System</h3>
+        <form id="login-form">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="Enter username" required>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Enter password" required>
+          </div>
+          <p id="login-error" class="error-msg hidden">Invalid username or password.</p>
+          <button type="submit" class="btn btn-primary btn-block">Login</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-view" class="view hidden">
+    <header class="top-header">
+      <div class="header-left">
+        <span class="header-title">Blue Collar - Employee Evaluation</span>
+      </div>
+      <div class="header-right">
+        <div class="user-profile">
+          <div class="avatar">M</div>
+          <span>MISSYU (HR - Evaluation)</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar">
+        <div class="sidebar-logo">
+          <strong>BCMS</strong>
+          <small>Blue Collar Manpower Services, Inc.</small>
+        </div>
+        <nav class="sidebar-nav">
+          <a href="#" class="nav-link active" data-page="dashboard">
+            <span class="nav-icon">&#9632;</span> Dashboard
+          </a>
+          <a href="#" class="nav-link" data-page="add-employee">
+            <span class="nav-icon">&#43;</span> Add Employee
+          </a>
+          <a href="#" class="nav-link" id="logout-btn">
+            <span class="nav-icon">&#10140;</span> Logout
+          </a>
+        </nav>
+      </aside>
+
+      <main class="main-content">
+        <!-- DASHBOARD -->
+        <section id="dashboard-page" class="page active">
+          <div class="stats-row" id="stats-row"></div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Employee List (<span id="employee-count">0</span>)</h3>
+            </div>
+            <div class="panel-filters">
+              <input type="text" id="filter-position" placeholder="Position">
+              <input type="text" id="filter-department" placeholder="Department">
+              <input type="text" id="filter-supervisor" placeholder="Supervisor">
+              <div class="search-box">
+                <input type="text" id="search-employee" placeholder="Search employee...">
+                <button class="btn btn-primary btn-search" id="search-btn">&#128269;</button>
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Employee ID</th>
+                    <th>Full Name</th>
+                    <th>Position</th>
+                    <th>Department</th>
+                    <th>Supervisor</th>
+                    <th>Last Evaluation</th>
+                    <th>Total KPI</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="employee-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADD EMPLOYEE -->
+        <section id="add-employee-page" class="page">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Add New Employee</h3>
+            </div>
+            <div class="panel-body">
+              <form id="add-employee-form" class="employee-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="emp-id">Employee ID</label>
+                    <input type="text" id="emp-id" required placeholder="e.g. EMP-001">
+                  </div>
+                  <div class="form-group">
+                    <label for="emp-name">Full Name</label>
+                    <input type="text" id="emp-name" required placeholder="Employee full name">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="emp-position">Position</label>
+                    <input type="text" id="emp-position" required placeholder="e.g. Welder">
+                  </div>
+                  <div class="form-group">
+                    <label for="emp-department">Department / Project</label>
+                    <input type="text" id="emp-department" required placeholder="e.g. Construction">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="emp-supervisor">Immediate Supervisor</label>
+                    <input type="text" id="emp-supervisor" required placeholder="Supervisor name">
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Save Employee</button>
+                  <button type="button" class="btn btn-secondary" id="cancel-add">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- EVALUATION FORM -->
+        <section id="evaluation-page" class="page">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Performance Appraisal Evaluation (KPI-Based)</h3>
+            </div>
+            <div class="panel-body">
+              <div class="eval-info" id="eval-employee-info"></div>
+
+              <div class="rating-scale-box">
+                <h4>Performance Rating Scale</h4>
+                <ul>
+                  <li><strong>5</strong> Outstanding (100%+ target)</li>
+                  <li><strong>4</strong> Above Expectations (95–99%)</li>
+                  <li><strong>3</strong> Meets Expectations (90–94%)</li>
+                  <li><strong>2</strong> Needs Improvement (80–89%)</li>
+                  <li><strong>1</strong> Unsatisfactory (Below 80%)</li>
+                </ul>
+              </div>
+
+              <form id="evaluation-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="eval-period">Evaluation Period</label>
+                    <input type="text" id="eval-period" required placeholder="e.g. Q1 2026">
+                  </div>
+                  <div class="form-group">
+                    <label for="eval-date">Evaluation Date</label>
+                    <input type="date" id="eval-date" required>
+                  </div>
+                </div>
+
+                <div class="kpi-indicators">
+
+                  <!-- Attendance -->
+                  <div class="kpi-indicator" data-key="attendance" data-weight="20">
+                    <div class="kpi-indicator-header">
+                      <div>
+                        <h4>Attendance</h4>
+                        <p class="kpi-measurement">DTR; unauthorized absences</p>
+                      </div>
+                      <div class="kpi-meta">
+                        <span class="kpi-weight">Weight: 20%</span>
+                        <span class="kpi-score" data-key="attendance">0.00</span>
+                      </div>
+                    </div>
+                    <div class="kpi-radio-group">
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">5</div>
+                        <label><input type="radio" name="rating-attendance" value="5" class="kpi-rating" data-key="attendance" data-weight="20"> 0 unauthorized absences</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">4</div>
+                        <label><input type="radio" name="rating-attendance" value="4" class="kpi-rating" data-key="attendance" data-weight="20"> 1 unauthorized absence</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">3</div>
+                        <label><input type="radio" name="rating-attendance" value="3" class="kpi-rating" data-key="attendance" data-weight="20"> 2 unauthorized absences</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">2</div>
+                        <label><input type="radio" name="rating-attendance" value="2" class="kpi-rating" data-key="attendance" data-weight="20"> 3 unauthorized absences</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">1</div>
+                        <label><input type="radio" name="rating-attendance" value="1" class="kpi-rating" data-key="attendance" data-weight="20"> 4+ unauthorized absences</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Punctuality -->
+                  <div class="kpi-indicator" data-key="punctuality" data-weight="10">
+                    <div class="kpi-indicator-header">
+                      <div>
+                        <h4>Punctuality</h4>
+                        <p class="kpi-measurement">Tardiness/Undertime records</p>
+                      </div>
+                      <div class="kpi-meta">
+                        <span class="kpi-weight">Weight: 10%</span>
+                        <span class="kpi-score" data-key="punctuality">0.00</span>
+                      </div>
+                    </div>
+                    <div class="kpi-radio-group">
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">5</div>
+                        <label><input type="radio" name="rating-punctuality" value="5" class="kpi-rating" data-key="punctuality" data-weight="10"> 0 late</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">4</div>
+                        <label><input type="radio" name="rating-punctuality" value="4" class="kpi-rating" data-key="punctuality" data-weight="10"> 1-2 late</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">3</div>
+                        <label><input type="radio" name="rating-punctuality" value="3" class="kpi-rating" data-key="punctuality" data-weight="10"> 3-4 late</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">2</div>
+                        <label><input type="radio" name="rating-punctuality" value="2" class="kpi-rating" data-key="punctuality" data-weight="10"> 5-6 late</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">1</div>
+                        <label><input type="radio" name="rating-punctuality" value="1" class="kpi-rating" data-key="punctuality" data-weight="10"> &gt;6 late</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Productivity -->
+                  <div class="kpi-indicator" data-key="productivity" data-weight="20">
+                    <div class="kpi-indicator-header">
+                      <div>
+                        <h4>Productivity</h4>
+                        <p class="kpi-measurement">Completed tasks vs assigned target</p>
+                      </div>
+                      <div class="kpi-meta">
+                        <span class="kpi-weight">Weight: 20%</span>
+                        <span class="kpi-score" data-key="productivity">0.00</span>
+                      </div>
+                    </div>
+                    <div class="kpi-radio-group">
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">5</div>
+                        <label><input type="radio" name="rating-productivity" value="5" class="kpi-rating" data-key="productivity" data-weight="20"> 100%</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">4</div>
+                        <label><input type="radio" name="rating-productivity" value="4" class="kpi-rating" data-key="productivity" data-weight="20"> 95-99%</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">3</div>
+                        <label><input type="radio" name="rating-productivity" value="3" class="kpi-rating" data-key="productivity" data-weight="20"> 90-94%</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">2</div>
+                        <label><input type="radio" name="rating-productivity" value="2" class="kpi-rating" data-key="productivity" data-weight="20"> 80-89%</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">1</div>
+                        <label><input type="radio" name="rating-productivity" value="1" class="kpi-rating" data-key="productivity" data-weight="20"> &lt;80%</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Quality of Work -->
+                  <div class="kpi-indicator" data-key="quality" data-weight="20">
+                    <div class="kpi-indicator-header">
+                      <div>
+                        <h4>Quality of Work</h4>
+                        <p class="kpi-measurement">Errors, rework, audit findings, client complaints</p>
+                      </div>
+                      <div class="kpi-meta">
+                        <span class="kpi-weight">Weight: 20%</span>
+                        <span class="kpi-score" data-key="quality">0.00</span>
+                      </div>
+                    </div>
+                    <div class="kpi-radio-group">
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">5</div>
+                        <label><input type="radio" name="rating-quality" value="5" class="kpi-rating" data-key="quality" data-weight="20"> 0 errors</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">4</div>
+                        <label><input type="radio" name="rating-quality" value="4" class="kpi-rating" data-key="quality" data-weight="20"> 1 minor error</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">3</div>
+                        <label><input type="radio" name="rating-quality" value="3" class="kpi-rating" data-key="quality" data-weight="20"> 2 minor errors</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">2</div>
+                        <label><input type="radio" name="rating-quality" value="2" class="kpi-rating" data-key="quality" data-weight="20"> 3 minor / 1 major error</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">1</div>
+                        <label><input type="radio" name="rating-quality" value="1" class="kpi-rating" data-key="quality" data-weight="20"> Repeated major errors</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Policy Compliance -->
+                  <div class="kpi-indicator" data-key="compliance" data-weight="15">
+                    <div class="kpi-indicator-header">
+                      <div>
+                        <h4>Policy Compliance</h4>
+                        <p class="kpi-measurement">NTEs, IRs, safety/uniform/SOP compliance</p>
+                      </div>
+                      <div class="kpi-meta">
+                        <span class="kpi-weight">Weight: 15%</span>
+                        <span class="kpi-score" data-key="compliance">0.00</span>
+                      </div>
+                    </div>
+                    <div class="kpi-radio-group">
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">5</div>
+                        <label><input type="radio" name="rating-compliance" value="5" class="kpi-rating" data-key="compliance" data-weight="15"> 0 violations</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">4</div>
+                        <label><input type="radio" name="rating-compliance" value="4" class="kpi-rating" data-key="compliance" data-weight="15"> 1 minor violation</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">3</div>
+                        <label><input type="radio" name="rating-compliance" value="3" class="kpi-rating" data-key="compliance" data-weight="15"> 2 minor violations</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">2</div>
+                        <label><input type="radio" name="rating-compliance" value="2" class="kpi-rating" data-key="compliance" data-weight="15"> 1 major violation</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">1</div>
+                        <label><input type="radio" name="rating-compliance" value="1" class="kpi-rating" data-key="compliance" data-weight="15"> Repeated major violations</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Customer Service -->
+                  <div class="kpi-indicator" data-key="customerService" data-weight="10">
+                    <div class="kpi-indicator-header">
+                      <div>
+                        <h4>Customer Service</h4>
+                        <p class="kpi-measurement">Verified commendations vs complaints</p>
+                      </div>
+                      <div class="kpi-meta">
+                        <span class="kpi-weight">Weight: 10%</span>
+                        <span class="kpi-score" data-key="customerService">0.00</span>
+                      </div>
+                    </div>
+                    <div class="kpi-radio-group">
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">5</div>
+                        <label><input type="radio" name="rating-customerService" value="5" class="kpi-rating" data-key="customerService" data-weight="10"> No complaints + commendation</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">4</div>
+                        <label><input type="radio" name="rating-customerService" value="4" class="kpi-rating" data-key="customerService" data-weight="10"> No complaints</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">3</div>
+                        <label><input type="radio" name="rating-customerService" value="3" class="kpi-rating" data-key="customerService" data-weight="10"> 1 complaint</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">2</div>
+                        <label><input type="radio" name="rating-customerService" value="2" class="kpi-rating" data-key="customerService" data-weight="10"> 2 complaints</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">1</div>
+                        <label><input type="radio" name="rating-customerService" value="1" class="kpi-rating" data-key="customerService" data-weight="10"> 3+ complaints</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Training Compliance -->
+                  <div class="kpi-indicator" data-key="training" data-weight="5">
+                    <div class="kpi-indicator-header">
+                      <div>
+                        <h4>Training Compliance</h4>
+                        <p class="kpi-measurement">Mandatory training &amp; document completion</p>
+                      </div>
+                      <div class="kpi-meta">
+                        <span class="kpi-weight">Weight: 5%</span>
+                        <span class="kpi-score" data-key="training">0.00</span>
+                      </div>
+                    </div>
+                    <div class="kpi-radio-group">
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">5</div>
+                        <label><input type="radio" name="rating-training" value="5" class="kpi-rating" data-key="training" data-weight="5"> 100% complete</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">4</div>
+                        <label><input type="radio" name="rating-training" value="4" class="kpi-rating" data-key="training" data-weight="5"> 1 deficiency</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">3</div>
+                        <label><input type="radio" name="rating-training" value="3" class="kpi-rating" data-key="training" data-weight="5"> 2 deficiencies</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">2</div>
+                        <label><input type="radio" name="rating-training" value="2" class="kpi-rating" data-key="training" data-weight="5"> Multiple deficiencies</label>
+                      </div>
+                      <div class="kpi-radio-item">
+                        <div class="rating-level">1</div>
+                        <label><input type="radio" name="rating-training" value="1" class="kpi-rating" data-key="training" data-weight="5"> Non-compliant</label>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+
+                <div class="kpi-total-bar">
+                  <strong>Total KPI Score</strong>
+                  <strong id="live-total-kpi">0.00%</strong>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group full-width">
+                    <label for="strengths">Strengths (Evidence-Based)</label>
+                    <textarea id="strengths" rows="3" placeholder="Enter strengths..."></textarea>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group full-width">
+                    <label for="improvement">Areas for Improvement</label>
+                    <textarea id="improvement" rows="3" placeholder="Enter areas for improvement..."></textarea>
+                  </div>
+                </div>
+
+                <div class="recommendations">
+                  <h4>Final Recommendation</h4>
+                  <div class="checkbox-grid">
+                    <label><input type="checkbox" name="recommendation" value="Regularization"> Regularization</label>
+                    <label><input type="checkbox" name="recommendation" value="Promotion"> Promotion</label>
+                    <label><input type="checkbox" name="recommendation" value="Salary Increase"> Salary Increase</label>
+                    <label><input type="checkbox" name="recommendation" value="Performance Improvement Plan"> Performance Improvement Plan</label>
+                    <label><input type="checkbox" name="recommendation" value="Coaching"> Coaching</label>
+                    <label><input type="checkbox" name="recommendation" value="Additional Training"> Additional Training</label>
+                    <label><input type="checkbox" name="recommendation" value="Corrective Action"> Corrective Action</label>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Submit Evaluation</button>
+                  <button type="button" class="btn btn-secondary" id="cancel-eval">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- RESULTS -->
+        <section id="results-page" class="page">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Evaluation Results</h3>
+            </div>
+            <div class="panel-body">
+              <div class="eval-info" id="results-employee-info"></div>
+
+              <div class="results-summary" id="results-summary"></div>
+
+              <div class="charts-row">
+                <div class="chart-card">
+                  <h4>Performance Trend</h4>
+                  <canvas id="line-chart"></canvas>
+                </div>
+                <div class="chart-card">
+                  <h4>Performance Breakdown (Latest)</h4>
+                  <canvas id="pie-chart"></canvas>
+                </div>
+              </div>
+
+              <div class="panel sub-panel">
+                <div class="panel-header">
+                  <h3>Evaluation History</h3>
+                </div>
+                <div class="table-wrapper">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Period</th>
+                        <th>Attendance</th>
+                        <th>Punctuality</th>
+                        <th>Productivity</th>
+                        <th>Quality</th>
+                        <th>Compliance</th>
+                        <th>Customer Svc</th>
+                        <th>Training</th>
+                        <th>Total KPI</th>
+                      </tr>
+                    </thead>
+                    <tbody id="history-table-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" id="download-pdf">Download PDF</button>
+                <button class="btn btn-secondary" id="back-dashboard">Back to Dashboard</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
